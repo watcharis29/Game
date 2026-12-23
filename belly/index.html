@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เกาพุงบอสตัน</title>
+<meta name="claude:search" content="A Thai casual game where the player scratches a real Boston terrier's belly. The dog is a photograph that moves: skin follows the finger, ears twitch, eyes close and the hind leg kicks when the hidden itchy spot is near. Has a 60-second scoring round, an untimed relaxed mode, three scratching tools and an album of unlockable dog photos. Similar to pet simulator or tickle games.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--pan:light-dark(#fffaf0,#2a1d18);--ink:light-dark(#2b1a14,#fff3e6);--soft:light-dark(#efe4d2,#46332b);--red:#d8283c;--sun:#ffc928}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--pan);color:var(--ink);font:500 16px/1.45 Mali,"Noto Sans Thai",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;min-height:44px;border-radius:14px;border:0;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{padding:8px 16px 10px;display:grid;gap:6px}
+.top{display:flex;align-items:center;gap:14px;max-width:760px;width:100%;margin:auto}
+h1{font-size:clamp(20px,5vw,28px);line-height:1.2;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{text-align:center;line-height:1.1}.num b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.num span{font-size:13px}
+#mute{background:none;padding:0;width:44px;flex:none}
+#mute svg{display:block;margin:auto}
+.heat{max-width:760px;width:100%;margin:auto;display:flex;gap:10px;align-items:center;font-size:14px}
+.heat div{flex:1;height:14px;border-radius:7px;background:var(--soft);overflow:hidden}
+.heat i{display:block;height:100%;width:100%;background:var(--red);transform-origin:0 0;transform:scaleX(0);border-radius:7px}
+.fever .heat i{background:var(--sun)}
+</style>
+<header>
+ <div class="top"><h1 id="ttl">เกาพุงบอสตัน</h1>
+  <div class="num" id="tbox" hidden><b id="time">60</b><span>วินาที</span></div>
+  <div class="num" id="sbox" hidden><b id="score">0</b><span id="combo">คะแนน</span></div>
+  <button id="mute" aria-label="ปิดเสียง"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v6h4l6 5V5L8 10z" fill="currentColor"/><path id="won" d="M18 9q3 4 0 8M21 6q5 7 0 14"/><path id="woff" d="M18 10l6 6M24 10l-6 6"/></svg></button></div>
+ <div class="heat"><span>ความฟิน</span><div><i id="heat"></i></div></div>
+</header>
+
+<style>
+#stage{position:relative;overflow:hidden;touch-action:none;background:#4a4038 no-repeat}
+#stage.play{cursor:none}
+#cv,#art{position:absolute;display:block}
+#art{overflow:visible;pointer-events:none}
+#say{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#2b1a14;font-weight:700;font-size:18px;padding:6px 18px;border-radius:20px;white-space:nowrap;pointer-events:none;transition:opacity .2s;box-shadow:0 3px 12px #0005;z-index:3}
+#say.off{opacity:0}
+.pop{position:absolute;pointer-events:none;font-weight:700;font-size:26px;color:#fff;-webkit-text-stroke:5px var(--red);paint-order:stroke fill;animation:up 1s ease-out forwards;transform:translate(-50%,-50%);white-space:nowrap}
+@keyframes up{to{transform:translate(-50%,-150%);opacity:0}}
+#card{position:absolute;inset:0;margin:auto;height:fit-content;width:min(80%,380px,58vh);background:#fff;padding:10px 10px 12px;border-radius:6px;box-shadow:0 14px 40px #0009;rotate:-3deg;text-align:center;color:#2b1a14;font-weight:700;z-index:2;animation:drop .25s ease-out}
+#card.quick{pointer-events:none}
+#card img{display:block;width:100%;border-radius:3px;margin-bottom:8px}
+@keyframes drop{from{scale:.7;opacity:0}}
+</style>
+<main id="stage" tabindex="0" aria-label="พื้นที่เกาพุง ลากนิ้วหรือเมาส์ หรือใช้ปุ่มลูกศร">
+<canvas id="cv"></canvas>
+<svg id="art" viewBox="0 0 736 1028" aria-hidden="true">
+<defs><path id="hrt" d="M0 6C-14-6-8-16 0-9C8-16 14-6 0 6Z" fill="#ff3f5f" stroke="#fff" stroke-width="1.2"/></defs>
+<g id="fx"></g>
+<g id="hand" style="display:none"><circle id="ring0" fill="#ffffff14" stroke="#fff" stroke-opacity=".75" stroke-width="5"/><circle id="ring" fill="none" stroke="#ffc928" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)"/></g>
+</svg>
+<div id="say" role="status"></div>
+<div id="card" hidden><img alt=""><span></span></div>
+</main>
+
+<style>
+footer{padding:12px 16px 14px}
+.panel{max-width:760px;margin:auto;display:grid;gap:10px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.panel p{margin:0}
+.big{flex:1 1 130px;background:var(--red);color:#fff;font-weight:700;font-size:18px;min-height:52px}
+.alt{background:var(--soft);color:var(--ink)}
+#name{flex:1 1 110px;background:var(--soft);padding:0 14px;font-size:16px;user-select:text;-webkit-user-select:text}
+#name::placeholder{color:inherit;opacity:.7}
+.alb{display:flex;gap:6px}
+.alb button{width:48px;height:48px;padding:0;overflow:hidden;position:relative;background:var(--soft)}
+.alb img{width:100%;height:100%;display:block;object-fit:cover}
+.alb :disabled img{filter:grayscale(1) blur(3px) brightness(.6)}
+.alb svg{position:absolute;inset:0;margin:auto}
+.tools{display:flex;gap:8px;flex:1}
+.tools button{flex:1;background:var(--soft);border:3px solid transparent;padding:4px;line-height:1.2;font-size:15px}
+.tools button[aria-pressed=true]{border-color:var(--red)}
+.tools :disabled{opacity:.6}
+button:disabled{cursor:default}
+.tools small{display:block;font-size:13px}
+#res b{font-size:22px}
+</style>
+<footer>
+ <section class="panel" id="home">
+  <p id="res">ลากนิ้วเกาหาจุดคัน ยิ่งใกล้ ขาหลังยิ่งดีดรัว</p>
+  <div class="row"><input id="name" maxlength="12" placeholder="ตั้งชื่อน้อง" aria-label="ชื่อน้องหมา" autocomplete="off"><div class="alb" id="alb" role="group" aria-label="อัลบั้มรูปน้อง"></div></div>
+  <div class="row"><button class="big" id="go">เริ่มเกา 60 วินาที</button><button class="big alt" id="chill">เกาชิลๆ</button></div>
+ </section>
+ <section class="panel" id="play" hidden><div class="row" style="flex-wrap:nowrap"><div class="tools" id="tools" role="group" aria-label="อุปกรณ์เกา"></div><button class="alt" id="stop" style="padding:0 16px">พอแล้ว</button></div></section>
+</footer>
+
+<script src="photos.js"></script>
+<script id="fs" type="x-shader">
+precision highp float;
+uniform sampler2D tex;uniform vec2 view;            // view = canvas size in photo units
+uniform vec2 org,fin,drag,look;uniform float head,earL,earR,kick,lid,smile,breath,wob,press,feather;
+varying vec2 uv;
+const vec2 S=vec2(736.,1028.);
+float g(vec2 p,vec2 c,vec2 r){vec2 d=(p-c)/r;return exp(-dot(d,d));}
+vec2 rt(vec2 p,vec2 c,float a){vec2 d=p-c;return vec2(-d.y,d.x)*a;}
+vec2 warp(vec2 p){
+ vec2 d=vec2(0.);
+ float hd=smoothstep(560.,400.,p.y)*smoothstep(560.,430.,p.x)*smoothstep(-10.,90.,p.x+40.);
+ d+=rt(p,vec2(262.,500.),head)*hd;
+ d+=rt(p,vec2(160.,235.),earL)*g(p,vec2(112.,95.),vec2(88.,120.));
+ d+=rt(p,vec2(352.,205.),earR)*g(p,vec2(362.,90.),vec2(72.,110.));
+ d+=rt(p,vec2(492.,800.),kick)*g(p,vec2(535.,950.),vec2(90.,120.));
+ vec2 b=p-vec2(252.,650.);d+=b*breath*g(p,vec2(252.,650.),vec2(170.,210.));
+ d.x+=sin(p.y*.045+wob*40.)*wob*9.*g(p,vec2(252.,660.),vec2(130.,170.));
+ float f=g(p,fin,vec2(62.));d+=drag*f;d-=(p-fin)*press*g(p,fin,vec2(40.));
+ d+=vec2(-3.,-13.)*smile*g(p,vec2(300.,440.),vec2(34.,26.));
+ d+=vec2(3.,-11.)*smile*g(p,vec2(398.,452.),vec2(24.,24.));
+ d+=look*(g(p,vec2(228.,294.),vec2(20.))+.8*g(p,vec2(405.,278.),vec2(13.,20.)));
+ return d;}
+vec3 at(vec2 p){return texture2D(tex,clamp(p/S,0.,1.)).rgb;}
+vec3 eye(vec2 p,vec3 c,vec2 e,vec2 r,float tilt){
+ vec2 q=(p-e)/r;q.y-=q.x*tilt;if(abs(q.x)>=1.||lid<.01)return c;
+ float k=sqrt(1.-q.x*q.x),top=-k,bot=k*.8,edge=mix(top,bot,lid);
+ float in_=smoothstep(top-.06,top+.06,q.y)*smoothstep(edge+.07,edge-.07,q.y);
+ vec2 m=vec2(p.x,e.y+r.y*(top+q.x*tilt)-(q.y-top)*r.y*.55);      // fur from above the eye, folded down as the lid
+ if(r.x<20.)m.x=min(m.x,e.x+(m.x-e.x)*.2);vec3 l=at(m)*(1.05-.22*smoothstep(-1.,1.,q.y));
+ c=mix(c,l,in_);
+ float ln=smoothstep(.13,.0,abs(q.y-edge))*smoothstep(1.,.75,abs(q.x));
+ return mix(c,vec3(.045,.03,.03),ln*.85*smoothstep(0.,.3,lid));}
+void main(){
+ vec2 p=org+vec2(uv.x,1.-uv.y)*view,o=p;
+ p-=warp(p);p=o-warp(p);
+ vec3 c=at(p);
+ c=eye(p,c,vec2(229.,293.),vec2(38.,32.),.12);c=eye(p,c,vec2(405.,278.),vec2(17.,28.),.05);
+ float a=1.;if(feather>0.)a=smoothstep(0.,60.,o.x)*smoothstep(736.,650.,o.x);
+ c+=press*.35*g(o,fin,vec2(44.))*vec3(.5,.18,.12);
+ gl_FragColor=vec4(c*a,a);}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),pick=a=>a[R()*a.length|0];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEY='belly-scratch-1';
+let S={name:'',best:0,total:0,tool:0,mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ปลดล็อกด้วยคะแนนสะสม */
+const TOOLS=[{n:'มือ',at:0,r:50,p:1},{n:'แปรง',at:2000,r:70,p:.95},{n:'ไม้เกา',at:6000,r:42,p:1.8}];
+const ALB=[{k:'sun',at:0,t:'นอนอาบแดดหน้าบ้าน'},{k:'floor',at:1000,t:'หน้านิ่งบนพื้นเย็น'},{k:'side',at:4000,t:'มองค้อนหนึ่งที'},{k:'sleep',at:8000,t:'หลับสนิท'}];
+
+/* ---------- ภาพจริงที่ขยับได้ (WebGL) ---------- */
+const W=736,H=1028,cv=$('cv'),stg=$('stage');stg.style.backgroundImage=`url(${PH.blur})`;
+const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true});let U={},V={ox:0,oy:0,w:W,h:H,f:0},ok=false;
+const photo=new Image();
+function setup(){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,$('fs').textContent));gl.linkProgram(p);gl.useProgram(p);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,photo);
+ for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ for(const n of['view','org','fin','drag','look','head','earL','earR','kick','lid','smile','breath','wob','press','feather'])U[n]=gl.getUniformLocation(p,n);ok=true}
+function fit(){const b=stg.getBoundingClientRect();if(!b.width||!b.height)return;const s=Math.max(Math.min(b.height/H,b.width/545),b.height/H*.8),w=W*s,h=H*s;
+ let x=b.width/2-345*s;if(w>=b.width)x=clamp(x,b.width-w,0);else x=(b.width-w)/2;const y=b.height-h;
+ const l=Math.max(0,x),r=Math.min(b.width,x+w),t=Math.max(0,y);
+ cv.style.cssText=`left:${l}px;top:${t}px;width:${r-l}px;height:${b.height-t}px`;$('art').style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+ stg.style.backgroundSize=`${w*9}px ${h}px`;stg.style.backgroundPosition=`${x-w*4}px ${y}px`;
+ const d=Math.min(devicePixelRatio||1,2);cv.width=(r-l)*d;cv.height=(b.height-t)*d;V={ox:(l-x)/s,oy:(t-y)/s,w:(r-l)/s,h:(b.height-t)/s,f:w<b.width-1?1:0};if(gl)gl.viewport(0,0,cv.width,cv.height)}
+const ro=new ResizeObserver(fit);ro.observe(stg);
+photo.onload=()=>{if(gl)setup();else{cv.replaceWith(photo);photo.style.cssText=$('art').style.cssText+';position:absolute'}};photo.src=PH.main;
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});cv.addEventListener('webglcontextrestored',()=>{setup();fit()});
+
+/* ---------- เสียง ---------- */
+let ac,noise;
+function audio(){if(S.mute)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.12,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(R()*2-1)*Math.sin(Math.PI*i/d.length)}}catch(e){}}
+function tone(f,t=0,l=.14,v=.12,to=f,type='triangle'){if(!ac||S.mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+l);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+l);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+l)}
+let lastS=0;
+function scratch(h){if(!ac||S.mute||!noise||performance.now()-lastS<95)return;lastS=performance.now();const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='bandpass';f.frequency.value=1300+h*1500+R()*400;g.gain.value=.16;s.connect(f).connect(g).connect(ac.destination);s.start()}
+const yip=()=>{tone(520,0,.1,.12,880);tone(700,.12,.12,.1,1040)},grr=()=>tone(130,0,.35,.14,85,'sawtooth');
+
+/* ---------- เกม ---------- */
+let G=null,act=0,heat=0,ph=0,hx=252,hy=650,sayT=0,down=false,wob=0,cardT=0,blissT=0,blink=3,dr=[0,0],dv=[0,0],A={lid:0,smile:0,ear:0,press:0,lx:0,ly:0};
+const say=(t,s=1.6)=>{$('say').textContent=t;$('say').className='';sayT=s};
+function card(k,t,s){const c=$('card');c.hidden=false;c.className=s?'quick':'';c.querySelector('img').src=PH[k];c.querySelector('img').alt=t;c.querySelector('span').textContent=t;cardT=s||0}
+const nocard=()=>{$('card').hidden=true;cardT=0};
+const EAR=[[116,120],[366,120]],CHIN=[330,476];
+function spot(){let x,y,h='',n=0;
+ do{const k=R();h='';if(G.n>2&&k<.12){[x,y]=CHIN;h='คันใต้คาง'}else if(G.n>2&&k<.28){[x,y]=EAR[k<.2?0:1];h='คันหลังหู'}
+  else{const a=R()*6.28,r=Math.sqrt(R());x=252+Math.cos(a)*r*98;y=655+Math.sin(a)*r*130}}while(G.sp&&Math.hypot(x-G.sp.x,y-G.sp.y)<90&&n++<20);
+ G.sp={x,y,h,hp:0,max:700+Math.min(G.n*45,700),t:0};G.lost=0}
+function start(chill){audio();nocard();down=false;G={chill,t:60,s:0,n:0,c:0,fv:0,bad:0,lost:0};spot();show();say(chill?'เกาได้ยาวๆ เลย':'เกาหน่อยๆ!');yip();stg.focus({preventScroll:true})}
+function finish(){if(!G)return;const g=G;G=null;down=false;$('hand').style.display='none';document.body.classList.remove('fever');
+ const old=S.total,rec=!g.chill&&g.s>S.best;S.total+=g.s;if(!g.chill)S.best=Math.max(S.best,g.s);save();
+ const rank=g.s<800?'มือใหม่หัดเกา':g.s<2500?'มือเกาประจำบ้าน':g.s<5000?'นิ้วทองคำ':'เทพแห่งการเกาพุง';
+ const nw=[...TOOLS.map(t=>[t.at,t.n]),...ALB.map(t=>[t.at,'รูปในอัลบั้ม'])].filter(a=>a[0]>old&&a[0]<=S.total).map(a=>a[1]);
+ $('res').replaceChildren(Object.assign(document.createElement('b'),{textContent:g.s.toLocaleString()+' คะแนน '}),`${rank} เกาโดน ${g.n} จุด${rec&&g.s?' สถิติใหม่!':S.best?' (สถิติ '+S.best.toLocaleString()+')':''}${nw.length?' ได้ของใหม่: '+nw.join(', '):''}`);
+ $('say').className='off';if(g.n)card('sleep','ฟินจนหลับ');tone(660,0,.2,.1);tone(523,.2,.2,.1);tone(392,.4,.5,.1);show()}
+const lock='<svg width="22" height="22" viewBox="0 0 22 22"><rect x="4" y="9" width="14" height="11" rx="2" fill="#fff"/><path d="M7 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="#fff" stroke-width="2.5"/></svg>';
+function show(){const p=!!G;$('home').hidden=p;$('play').hidden=!p;$('sbox').hidden=!p;$('tbox').hidden=!p||G.chill;stg.classList.toggle('play',p);
+ $('ttl').textContent='เกาพุง'+(S.name||'บอสตัน');hud();
+ $('tools').innerHTML=TOOLS.map((t,i)=>{const l=S.total<t.at;return`<button data-i="${i}" aria-pressed="${S.tool===i}" ${l?'disabled':''}>${t.n}<small>${l?'สะสม '+t.at.toLocaleString():['พอดีมือ','เกาได้กว้าง','จี้จุด แรงดี'][i]}</small></button>`}).join('');
+ $('alb').innerHTML=ALB.map((s,i)=>{const l=S.total<s.at,t=l?'ปลดล็อกที่ '+s.at.toLocaleString()+' คะแนนสะสม':s.t;return`<button data-i="${i}" ${l?'disabled':''} aria-label="${t}" title="${t}"><img src="${PH[s.k]}" alt="">${l?lock:''}</button>`}).join('');
+ for(const r of['ring','ring0'])$(r).setAttribute('r',TOOLS[S.tool].r)}
+function hud(){if(!G)return;$('time').textContent=Math.max(0,Math.ceil(G.t));$('score').textContent=G.s.toLocaleString();$('combo').textContent=G.c>1?'คอมโบ x'+G.c:'คะแนน'}
+
+/* หัวใจกับขนร่วง */
+const P=[];
+function puff(x,y,h){if(P.length>40)return;const e=document.createElementNS('http://www.w3.org/2000/svg',h?'use':'path');if(h)e.setAttribute('href','#hrt');else{e.setAttribute('d','M-6 0Q0-5 6 0');e.setAttribute('stroke',pick(['#e9ded4','#fff','#6b4a36']));e.setAttribute('stroke-width','1.3');e.setAttribute('fill','none')}
+ $('fx').append(e);P.push({e,x,y,vx:(R()-.5)*160,vy:h?-90-R()*90:-60*R(),g:h?-20:160,r:R()*360,s:h?1+R()*1.3:1,h,t:0,l:h?1.1:.8})}
+function pop(t,x,y){const p=new DOMPoint(x,y).matrixTransform($('art').getScreenCTM()),b=stg.getBoundingClientRect(),d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=clamp(p.x-b.left,80,b.width-80)+'px';d.style.top=p.y-b.top+'px';stg.append(d);setTimeout(()=>d.remove(),1000)}
+
+const paw=(x,y)=>[[110,945],[362,985],[535,975]].some(p=>Math.hypot(x-p[0],y-p[1])<52);
+const onDog=(x,y)=>((x-252)/165)**2+((y-660)/200)**2<1||((x-290)/150)**2+((y-330)/165)**2<1||EAR.some(e=>Math.hypot(x-e[0],y-e[1])<80)||((x-480)/90)**2+((y-760)/130)**2<1;
+function rub(x,y,d){if(!G)return;const ax=hx,ay=hy;hx=x;hy=y;d=Math.min(d,90);if(d<.5)return;
+ if(paw(x,y)&&G.fv<=0){G.bad+=d;if(G.bad>150){G.bad=0;G.c=0;card('side','อย่าจับเท้า!',1.3);grr();hud()}return}
+ if(!onDog(x,y))return;
+ act=Math.min(1,act+d/130);dv[0]+=(x-ax)*7;dv[1]+=(y-ay)*7;
+ const T=TOOLS[S.tool],s=G.sp,u=clamp(((s.x-ax)*(x-ax)+(s.y-ay)*(y-ay))/((x-ax)**2+(y-ay)**2||1)),dist=Math.hypot(ax+(x-ax)*u-s.x,ay+(y-ay)*u-s.y);
+ scratch(heat);if(R()<d/260)puff(x,y,false);
+ if(G.fv>0){G.acc=(G.acc||0)+d;while(G.acc>60){G.acc-=60;G.s+=10;if(R()<.5)puff(x,y,true)}hud();return}
+ if(dist<T.r){s.hp+=d*T.p;G.lost=0;if(R()<d/200)puff(x,y,true);if(s.hp>=s.max)hit()}}
+function hit(){const s=G.sp;G.n++;G.c++;const pt=Math.round((100+Math.max(0,100-s.t*12))*(1+(G.c-1)*.1)/10)*10;G.s+=pt;
+ pop('+'+pt,s.x,s.y-20);for(let i=0;i<9;i++)puff(s.x,s.y,true);yip();blissT=1.2;wob=1;
+ if(G.n%5===0){G.fv=6;document.body.classList.add('fever');say('ขาสั่นแล้ว! เกาตรงไหนก็ฟิน',2.4);[523,659,784,1046].forEach((f,i)=>tone(f,i*.08,.16,.1))}
+ else say(pick(['ตรงนั้นแหละ!','อู้วววว','ใช่เลยยย','ฟินมาก','อย่าหยุดนะ']),1.2);
+ spot();hud()}
+function hint(){const s=G.sp,dx=s.x-hx,dy=s.y-hy;if(s.h)return s.h;
+ return Math.abs(dx)>Math.abs(dy)?(dx>0?'ไปทางขวาหน่อย':'ไปทางซ้ายหน่อย'):(dy>0?'ลงอีกนิด':'ขึ้นอีกนิด')}
+
+/* ---------- วนภาพ ---------- */
+let last=performance.now(),secs=60;
+function step(dt){
+ act=Math.max(0,act-dt*2.2);let h=0;const t=performance.now()/1000,m=calm?.25:1;
+ if(cardT>0&&(cardT-=dt)<=0)nocard();
+ if(G){if(!G.chill){G.t-=dt;const c=Math.ceil(G.t);if(c!==secs){secs=c;$('time').textContent=Math.max(0,c);if(c<=5&&c>0)tone(880,0,.07,.07)}if(G.t<=0)return finish()}
+  const s=G.sp;s.t+=dt;
+  if(G.fv>0){h=1;G.fv-=dt;if(G.fv<=0){document.body.classList.remove('fever');s.t=0;G.lost=0}}
+  else{h=clamp(1-(Math.hypot(hx-s.x,hy-s.y)-25)/190);if(act>.1)G.lost+=dt;if(G.lost>2.2&&heat<.9){say(hint(),1.6);G.lost=0}}
+  h*=act>.05?.35+.65*Math.min(1,act*1.6):0;
+  $('hand').style.display='';$('hand').setAttribute('transform',`translate(${hx} ${hy})`);
+  $('ring').setAttribute('stroke-dasharray',`${G.fv>0?100:clamp(s.hp/s.max)*100} 100`);$('ring').style.opacity=G.fv>0||s.hp>0?1:0}
+ heat+=(h-heat)*Math.min(1,dt*7);$('heat').style.transform=`scaleX(${heat.toFixed(3)})`;
+ if(sayT>0&&(sayT-=dt)<=0)$('say').className='off';
+ ph+=dt*(3+heat*30);const k=Math.sin(ph)*heat*m;blissT=Math.max(0,blissT-dt);
+ const bl=heat>.66||blissT>0;blink-=dt;if(blink<0)blink=2.5+R()*3;
+ const to=(n,v,r)=>A[n]+=(v-A[n])*Math.min(1,dt*r);
+ to('lid',bl?1:blink<.13?1:heat>.3?.4:0,bl?9:22);to('smile',clamp(heat*1.5),7);to('ear',bl?1:0,8);to('press',down&&G?1:0,12);
+ to('lx',G?clamp((hx-300)/45,-6,5):Math.sin(t*.5)*2,9);to('ly',G?clamp((hy-290)/60,-4,6):0,9);
+ for(const i of[0,1]){dv[i]+=(-dr[i]*260-dv[i]*17)*dt;dr[i]=clamp(dr[i]+dv[i]*dt,-24,24)}
+ wob*=Math.exp(-dt*4);
+ if(ok&&cv.width){const u=(n,...v)=>gl['uniform'+v.length+'f'](U[n],...v),br=Math.sin(t*1.9)*m,tw=Math.max(0,Math.sin(t*.7)-.93)*4*Math.sin(t*28)*m;
+  u('view',V.w,V.h);u('org',V.ox,V.oy);u('feather',V.f);u('fin',hx,hy);u('drag',dr[0],dr[1]);u('look',A.lx,A.ly);
+  u('head',(Math.sin(t*.8)*.012+k*.012+A.ear*.03)*m);u('earL',-A.ear*.16+k*.05-tw*.3);u('earR',A.ear*.14+k*.05+tw*.15);
+  u('kick',k*.17);u('lid',A.lid);u('smile',A.smile);u('breath',.012+br*.014);u('wob',wob*m);u('press',A.press*.1);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3)}
+ for(let i=P.length;i--;){const p=P[i];p.t+=dt;if(p.t>p.l){p.e.remove();P.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.h?0:p.r|0}) scale(${p.s.toFixed(2)})`);p.e.setAttribute('opacity',(1-p.t/p.l).toFixed(2))}
+}
+function frame(n){step(clamp((n-last)/1000,0,.04));last=n;requestAnimationFrame(frame)}
+
+/* ---------- ปุ่มและการลาก ---------- */
+const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('art').getScreenCTM().inverse());
+stg.addEventListener('pointerdown',e=>{if(!G){nocard();return}audio();down=true;try{stg.setPointerCapture(e.pointerId)}catch(_){}const p=pt(e);hx=p.x;hy=p.y});
+stg.addEventListener('pointermove',e=>{if(!G)return;const p=pt(e);if(down)rub(p.x,p.y,Math.hypot(p.x-hx,p.y-hy));else{hx=p.x;hy=p.y}});
+for(const x of['pointerup','pointercancel','lostpointercapture'])stg.addEventListener(x,()=>down=false);
+stg.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||!G)return;e.preventDefault();rub(clamp(hx+d[0]*24,40,640),clamp(hy+d[1]*24,30,1000),40)});
+$('go').onclick=()=>start(false);$('chill').onclick=()=>start(true);$('stop').onclick=finish;
+$('tools').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.tool=+b.dataset.i;save();show()}};
+$('alb').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){const a=ALB[+b.dataset.i];$('say').className='off';card(a.k,a.t)}};
+$('name').oninput=e=>{S.name=e.target.value.trim();$('ttl').textContent='เกาพุง'+(S.name||'บอสตัน');save()};
+const mute=()=>{$('won').style.display=S.mute?'none':'';$('woff').style.display=S.mute?'':'none';$('mute').setAttribute('aria-label',S.mute?'เปิดเสียง':'ปิดเสียง')};
+$('mute').onclick=()=>{S.mute=!S.mute;mute();save();audio()};
+
+function boot(d){if(d&&d.S)Object.assign(S,d.S);if(d&&d.real&&d.G&&d.G.sp)G=d.G;if(!TOOLS[S.tool])S.tool=0;$('name').value=S.name;mute();show();say('เกาพุงให้หน่อย',5);requestAnimationFrame(frame)}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({S,G,real:1}));
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+}
+</script>
+</body></html>
