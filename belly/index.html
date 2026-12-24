@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เกาพุงบอสตัน</title>
-<meta name="claude:search" content="A Thai casual game where the player scratches a real Boston terrier's belly. The dog is a photograph that moves: skin follows the finger, ears twitch, eyes close and the hind leg kicks when the hidden itchy spot is near. Has a 60-second scoring round, an untimed relaxed mode, three scratching tools and an album of unlockable dog photos. Similar to pet simulator or tickle games.">
+<meta name="claude:search" content="A Thai casual game where the player scratches a real Boston terrier's belly. The dog is a photograph that moves: skin follows the finger, ears twitch, eyes close and the hind leg kicks when the hidden itchy spot is near. Nine outfit themes dress the dog and change the scene. Has a 60-second scoring round, an untimed relaxed mode, three scratching tools and an album of unlockable dog photos. Similar to pet simulator or tickle games.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--pan:light-dark(#fffaf0,#2a1d18);--ink:light-dark(#2b1a14,#fff3e6);--soft:light-dark(#efe4d2,#46332b);--red:#d8283c;--sun:#ffc928}
@@ -55,7 +55,10 @@ h1{font-size:clamp(20px,5vw,28px);line-height:1.2;margin:0;flex:1;overflow:hidde
 <main id="stage" tabindex="0" aria-label="พื้นที่เกาพุง ลากนิ้วหรือเมาส์ หรือใช้ปุ่มลูกศร">
 <canvas id="cv"></canvas>
 <svg id="art" viewBox="0 0 736 1028" aria-hidden="true">
-<defs><path id="hrt" d="M0 6C-14-6-8-16 0-9C8-16 14-6 0 6Z" fill="#ff3f5f" stroke="#fff" stroke-width="1.2"/></defs>
+<defs><path id="hrt" d="M0 6C-14-6-8-16 0-9C8-16 14-6 0 6Z" fill="#ff3f5f" stroke="#fff" stroke-width="1.2"/>
+<circle id="a-snow" r="5" fill="#fff"/><g id="a-bub"><circle r="8" fill="#ffffff30" stroke="#fff" stroke-width="1.6"/><circle cx="-3" cy="-3" r="1.8" fill="#fff"/></g>
+<path id="a-petal" d="M0-9C8-6 7 5 0 9C-7 5-8-6 0-9Z" fill="#f3b7dc"/><path id="a-leaf" d="M0-10C7-4 6 6 0 10C-6 6-7-4 0-10Z" fill="#a9cf6b"/>
+<path id="a-star" d="M0-10L2.4-2.4L10 0L2.4 2.4L0 10L-2.4 2.4L-10 0L-2.4-2.4Z" fill="#ffe08a"/></defs>
 <g id="fx"></g>
 <g id="hand" style="display:none"><circle id="ring0" fill="#ffffff14" stroke="#fff" stroke-opacity=".75" stroke-width="5"/><circle id="ring" fill="none" stroke="#ffc928" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)"/></g>
 </svg>
@@ -78,6 +81,13 @@ footer{padding:12px 16px 14px}
 .alb :disabled img{filter:grayscale(1) blur(3px) brightness(.6)}
 .alb svg{position:absolute;inset:0;margin:auto}
 .tools{display:flex;gap:8px;flex:1}
+#ward{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:2px 16px}
+#ward::-webkit-scrollbar{display:none}
+#ward button{flex:none;width:70px;padding:0 0 2px;background:none;font-size:15px;line-height:1.35;white-space:nowrap}
+#ward img{display:block;width:60px;height:60px;margin:2px auto 1px;border-radius:12px;background:var(--soft);outline:3px solid transparent}
+#ward [aria-pressed=true]{font-weight:700}#ward [aria-pressed=true] img{outline-color:var(--red)}
+@media (min-width:760px){#ward{margin:0;padding:2px 0}}
+@media (max-height:680px){#ward img{width:46px;height:46px}.panel{gap:6px}}
 .tools button{flex:1;background:var(--soft);border:3px solid transparent;padding:4px;line-height:1.3;font-size:17px}
 .tools button[aria-pressed=true]{border-color:var(--red)}
 .tools :disabled{opacity:.6}
@@ -89,6 +99,7 @@ button:disabled{cursor:default}
  <section class="panel" id="home">
   <p id="res">ลากนิ้วเกาหาจุดคัน ยิ่งใกล้ น้องยิ่งยกขาสูง</p>
   <div class="row"><input id="name" maxlength="12" placeholder="ตั้งชื่อน้อง" aria-label="ชื่อน้องหมา" autocomplete="off"><div class="alb" id="alb" role="group" aria-label="อัลบั้มรูปน้อง"></div></div>
+   <div id="ward" role="group" aria-label="ตู้เสื้อผ้า เลือกธีมชุดของน้อง"></div>
   <div class="row"><button class="big" id="go">เริ่มเกา 60 วินาที</button><button class="big alt" id="chill">เกาชิลๆ</button></div>
  </section>
  <section class="panel" id="play" hidden><div class="row" style="flex-wrap:nowrap"><div class="tools" id="tools" role="group" aria-label="อุปกรณ์เกา"></div><button class="alt" id="stop" style="padding:0 16px">พอแล้ว</button></div></section>
@@ -153,7 +164,7 @@ void main(){
 const $=i=>document.getElementById(i),R=Math.random,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),pick=a=>a[R()*a.length|0];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='belly-scratch-1';
-let S={name:'',best:0,total:0,tool:0,mute:false};
+let S={name:'',best:0,total:0,tool:0,mute:false,theme:'none'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -161,15 +172,18 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const TOOLS=[{n:'มือ',at:0,r:50,p:1},{n:'แปรง',at:2000,r:70,p:.95},{n:'ไม้เกา',at:6000,r:42,p:1.8}];
 const ALB=[{k:'sun',at:0,t:'นอนอาบแดดหน้าบ้าน'},{k:'floor',at:1000,t:'หน้านิ่งบนพื้นเย็น'},{k:'side',at:4000,t:'มองค้อนหนึ่งที'},{k:'sleep',at:8000,t:'หลับสนิท'}];
 
+/* ธีม: รูปชุดกับฉากอยู่ใน themes.js (TH) c = สีปุ่ม, a = ของลอยในฉาก */
+const THEMES=[{k:'none',n:'ไม่ใส่ชุด',c:'',t:'ตัวเปล่าสบายพุง'},{k:'santa',n:'ซานต้า',c:'#c01f2e',a:'snow',t:'เมอร์รี่คริสต์มาส!'},{k:'shark',n:'ฉลาม',c:'#1f6aa5',a:'bub',t:'ฉลามมาแล้ว งับ!'},{k:'bacon',n:'เบคอน',c:'#b8432d',t:'เบคอนกรอบๆ มาแล้ว'},{k:'peach',n:'เจ้าหญิง',c:'#a94f3b',a:'star',t:'เจ้าหญิงพร้อมออกงาน'},{k:'tweed',n:'คุณหนู',c:'#2f6b98',a:'star',t:'คุณหนูมาแล้วค่ะ'},{k:'bib',n:'ดอกไม้',c:'#8447aa',a:'petal',t:'หอมดอกไม้จัง'},{k:'teddy',n:'หมีน้อย',c:'#8f5520',a:'leaf',t:'ไปปิกนิกกัน'},{k:'vest',n:'ทะเล',c:'#c9135a',t:'ไปทะเลกัน!'},{k:'qipao',n:'ตรุษจีน',c:'#b3151f',a:'star',t:'เฮงๆ รวยๆ'}];
+
 /* ---------- ภาพจริงที่ขยับได้ (WebGL) ---------- */
 const W=736,H=1028,cv=$('cv'),stg=$('stage');stg.style.backgroundImage=`url(${PH.blur})`;
 const gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true});let U={},V={ox:0,oy:0,w:W,h:H,f:0},ok=false;
-const photo=new Image(),bgi=new Image();
+const photo=new Image(),bgi=new Image();let SRC=[photo,bgi],texs=[];
 function setup(){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,$('fs').textContent));gl.linkProgram(p);gl.useProgram(p);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
- [photo,bgi].forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+ SRC.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texs[i]=gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
  for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v)});gl.uniform1i(gl.getUniformLocation(p,'tex'),0);gl.uniform1i(gl.getUniformLocation(p,'bgt'),1);
  for(const n of['view','org','fin','drag','look','head','earL','earR','kick','lid','smile','breath','wob','press','feather','lift','sway','hop','stepL','stepR','nod'])U[n]=gl.getUniformLocation(p,n);ok=true}
 function fit(){const b=stg.getBoundingClientRect();if(!b.width||!b.height)return;const s=Math.max(Math.min(b.height/H,b.width/545),b.height/H*.8),w=W*s,h=H*s;
@@ -179,7 +193,20 @@ function fit(){const b=stg.getBoundingClientRect();if(!b.width||!b.height)return
  stg.style.backgroundSize=`${w*9}px ${h}px`;stg.style.backgroundPosition=`${x-w*4}px ${y}px`;
  const d=Math.min(devicePixelRatio||1,2);cv.width=(r-l)*d;cv.height=(b.height-t)*d;V={ox:(l-x)/s,oy:(t-y)/s,w:(r-l)/s,h:(b.height-t)/s,f:w<b.width-1?1:0};if(gl)gl.viewport(0,0,cv.width,cv.height)}
 const ro=new ResizeObserver(fit);ro.observe(stg);
-let got=0;photo.onload=bgi.onload=()=>{if(++got<2)return;if(gl)setup();else{cv.replaceWith(bgi,photo);for(const i of[bgi,photo])i.style.cssText=$('art').style.cssText+';position:absolute'}};photo.src=PH.dog;bgi.src=PH.bg;
+/* แต่งตัว: วาดชุดทับรูปน้องเป็นภาพเดียว ผ้าจึงยืดตามผิวเวลาโดนเกา */
+let ward=false,worn='none',job=0;
+const img=u=>{const i=new Image();i.src=u;return i.decode().then(()=>i)};
+async function dress(k){const T=THEMES.find(t=>t.k===k)||THEMES[0],id=++job;let d=photo,b=bgi,s=PH.blur;
+ if(T.k!=='none'){const h=TH[T.k];let o;try{[o,b]=await Promise.all([img(h.o),img(h.b)])}catch(e){return}if(id!==job)return;
+  d=document.createElement('canvas');d.width=photo.naturalWidth;d.height=photo.naturalHeight;const c=d.getContext('2d');c.drawImage(photo,0,0);c.drawImage(o,0,0,d.width,d.height);s=h.s}
+ SRC=[d,b];worn=T.k;for(const p of P)if(p.l>1.5)p.t=p.l;stg.style.backgroundImage=`url(${s})`;document.documentElement.style.setProperty('--red',T.c||'#d8283c');
+ if(ok)SRC.forEach((im,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texs[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)});
+ else if(!gl)flat.forEach((e,i)=>e.src=i?d.src||d.toDataURL():b.src);
+ return T}
+const flat=[];
+function closet(){if(!ward)return;$('ward').innerHTML=THEMES.map(t=>`<button data-k="${t.k}" aria-pressed="${S.theme===t.k}"><img src="${TH[t.k].t}" alt="">${t.n}</button>`).join('')}
+function opened(){if(ward||typeof TH==='undefined'||got<2)return;ward=true;closet();if(S.theme!=='none')dress(S.theme)}
+let got=0;photo.onload=bgi.onload=()=>{if(++got<2)return;if(gl)setup();else{flat.push(bgi.cloneNode(),photo.cloneNode());cv.replaceWith(...flat);for(const i of flat)i.style.cssText=$('art').style.cssText+';position:absolute'}opened()};photo.src=PH.dog;bgi.src=PH.bg;
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});cv.addEventListener('webglcontextrestored',()=>{setup();fit()});
 
 /* ---------- เสียง ---------- */
@@ -219,6 +246,11 @@ function hud(){if(!G)return;$('time').textContent=Math.max(0,Math.ceil(G.t));$('
 const P=[];
 function puff(x,y,h){if(P.length>40)return;const e=document.createElementNS('http://www.w3.org/2000/svg',h?'use':'path');if(h)e.setAttribute('href','#hrt');else{e.setAttribute('d','M-6 0Q0-5 6 0');e.setAttribute('stroke',pick(['#e9ded4','#fff','#6b4a36']));e.setAttribute('stroke-width','1.3');e.setAttribute('fill','none')}
  $('fx').append(e);P.push({e,x,y,vx:(R()-.5)*160,vy:h?-90-R()*90:-60*R(),g:h?-20:160,r:R()*360,s:h?1+R()*1.3:1,h,t:0,l:h?1.1:.8})}
+/* หิมะ ฟองน้ำ กลีบดอกไม้ ลอยตามธีม */
+let drift=0;
+function float(dt){const a=THEMES.find(t=>t.k===worn).a;if(!a||calm||(drift-=dt)>0||P.length>34)return;drift=a==='star'?.5:.32;
+ const e=document.createElementNS('http://www.w3.org/2000/svg','use'),up=a==='bub',st=a==='star',x=V.ox+R()*V.w;e.setAttribute('href','#a-'+a);$('fx').prepend(e);
+ P.push({e,x,y:st?V.oy+R()*V.h*.6:up?V.oy+V.h*.95:V.oy-10,vx:(R()-.5)*30,vy:st?-8:up?-90-R()*60:70+R()*60,g:0,r:R()*360,s:.6+R()*(st?.9:1.1),h:st||up,t:0,l:st?1.6:6})}
 function pop(t,x,y){const p=new DOMPoint(x,y).matrixTransform($('art').getScreenCTM()),b=stg.getBoundingClientRect(),d=document.createElement('div');d.className='pop';d.textContent=t;d.style.left=clamp(p.x-b.left,80,b.width-80)+'px';d.style.top=p.y-b.top+'px';stg.append(d);setTimeout(()=>d.remove(),1000)}
 
 const paw=(x,y)=>[[110,945],[362,985],[535+18*M.lift,975-102*M.lift]].some(p=>Math.hypot(x-p[0],y-p[1])<52);
@@ -280,7 +312,8 @@ function step(dt){
   for(const n of['sway','hop','stepL','stepR','nod'])u(n,v[n]);u('lift',M.lift);
   u('kick',k*.2*M.lift);u('lid',A.lid);u('smile',A.smile);u('breath',.012+br*.014);u('wob',wob*m);u('press',A.press*.1);
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3)}
- for(let i=P.length;i--;){const p=P[i];p.t+=dt;if(p.t>p.l){p.e.remove();P.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.h?0:p.r|0}) scale(${p.s.toFixed(2)})`);p.e.setAttribute('opacity',(1-p.t/p.l).toFixed(2))}
+ float(dt);
+ for(let i=P.length;i--;){const p=P[i];p.t+=dt;if(p.t>p.l){p.e.remove();P.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.h?0:p.r|0}) scale(${p.s.toFixed(2)})`);p.e.setAttribute('opacity',(p.l>1.5?Math.sin(Math.PI*p.t/p.l)*.9:1-p.t/p.l).toFixed(2))}
 }
 function frame(n){step(clamp((n-last)/1000,0,.04));last=n;requestAnimationFrame(frame)}
 
@@ -292,12 +325,15 @@ for(const x of['pointerup','pointercancel','lostpointercapture'])stg.addEventLis
 stg.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||!G)return;e.preventDefault();rub(clamp(hx+d[0]*24,40,640),clamp(hy+d[1]*24,30,1000),40)});
 $('go').onclick=()=>start(false);$('chill').onclick=()=>start(true);$('stop').onclick=finish;
 $('tools').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){S.tool=+b.dataset.i;save();show()}};
+$('ward').onclick=async e=>{const b=e.target.closest('button');if(!b)return;audio();nocard();S.theme=b.dataset.k;save();for(const x of $('ward').children)x.setAttribute('aria-pressed',x===b);b.scrollIntoView({block:'nearest',inline:'center',behavior:calm?'auto':'smooth'});
+ const T=await dress(S.theme);if(T){say(T.t,2);yip();M.jump=1;wob=1}};
 $('alb').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){const a=ALB[+b.dataset.i];$('say').className='off';card(a.k,a.t)}};
 $('name').oninput=e=>{S.name=e.target.value.trim();$('ttl').textContent='เกาพุง'+(S.name||'บอสตัน');save()};
 const mute=()=>{$('won').style.display=S.mute?'none':'';$('woff').style.display=S.mute?'':'none';$('mute').setAttribute('aria-label',S.mute?'เปิดเสียง':'ปิดเสียง')};
 $('mute').onclick=()=>{S.mute=!S.mute;mute();save();audio()};
 
-function boot(d){if(d&&d.S)Object.assign(S,d.S);if(d&&d.real&&d.G&&d.G.sp)G=d.G;if(!TOOLS[S.tool])S.tool=0;$('name').value=S.name;mute();show();say('เกาพุงให้หน่อย',5);requestAnimationFrame(frame)}
+function boot(d){if(d&&d.S)Object.assign(S,d.S);if(d&&d.real&&d.G&&d.G.sp)G=d.G;if(!TOOLS[S.tool])S.tool=0;if(!THEMES.some(t=>t.k===S.theme))S.theme='none';if(ward){closet();dress(S.theme)}$('name').value=S.name;mute();show();say('เกาพุงให้หน่อย',5);requestAnimationFrame(frame)}
+{const s=document.createElement('script');s.src='themes.js';s.onload=opened;document.body.append(s)}
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({S,G,real:1}));
 if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
