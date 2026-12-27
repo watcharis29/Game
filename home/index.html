@@ -2,12 +2,12 @@
 <html lang="th"><head><meta charset="utf-8">
 <title>baba's home</title>
 <meta name="claude:search" content="A cozy pixel home decorating and pet care game in Thai. The player raises a Boston terrier, places furniture on a room grid, changes colours, patterns and wood, and upgrades each piece, wall and floor through ten stages from old and broken to beautiful. Nine rooms including a garden and a rooftop, each of which can be expanded, a match-three snack mini game that earns coins, more dogs to buy in thirteen coats, a dog wardrobe with a hundred costumes, goals and a day and night cycle. Also: house renovation game, dollhouse, dog sim.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#33203a;--paper:#fff3dc;--teal:#1f6f78;--deep:#134c55;--pink:#e2186f;--sun:#ffd45e;--line:#b5713d}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-x pan-y}
 body{margin:0;overflow:hidden;background:#79ab51;color:var(--ink);font:500 15px/1.4 'Chakra Petch',Tahoma,sans-serif;user-select:none;-webkit-user-select:none;display:grid;grid-template:auto minmax(0,1fr) 234px 58px/minmax(0,1fr)}
 button{font:700 15px/1.2 'Chakra Petch',Tahoma,sans-serif;min-height:44px;padding:0 12px;color:#fff;background:var(--teal);border:3px solid var(--ink);box-shadow:inset 0 -4px 0 var(--deep);cursor:pointer;touch-action:manipulation}
 button:active{box-shadow:inset 0 4px 0 var(--deep)}
@@ -60,6 +60,13 @@ label{display:block;margin:8px 0}label span{display:block;font-weight:700}input{
 @media(max-width:679px),not all and (min-aspect-ratio:1/1){body{grid-template-rows:auto minmax(0,1fr) 194px 50px}#dock{padding:6px 10px;gap:5px}#dock button{min-height:40px}#dock .card{height:122px}#dock .card canvas{max-height:58px}#dock .act button{min-height:92px}#dock .opt{min-height:52px;line-height:1.15;padding:3px 6px;gap:6px}#dock .opt canvas{width:30px;height:30px}#dock .opt small{font-size:12px}#dock .big{min-height:56px;padding:4px 10px}#dock .evo{height:43px}#dock .evo canvas{max-height:40px}#dock .sw{height:40px;min-height:40px}#nav button{min-height:0;font-size:13px;line-height:1.1}#nav button canvas{width:20px;height:20px}#nav .dot::after{top:3px}}
 @media(min-width:680px) and (min-aspect-ratio:1/1){body{grid-template:auto minmax(0,1fr) 64px/minmax(0,1fr) clamp(300px,28vw,360px)}header{grid-column:1/3}#stage{grid-row:2/4}#nav{border-left:4px solid var(--ink)}#dock{border-top:0;border-left:4px solid var(--ink);padding:14px;gap:12px;overflow:auto}#dock .hs{flex-wrap:wrap;overflow:visible}.evo{height:110px}.evo canvas{max-width:110px;max-height:98px}}
 </style></head><body>
+<script>
+// Phones can zoom the whole page and leave it stuck with the buttons off screen. Block that zoom, and if the page is zoomed anyway shrink the game by the same amount
+let zS=1,zX=0,zY=0;{const v=window.visualViewport,f=()=>{const s=v.scale,z=s>1.01||s<.99,b=document.body.style;zS=z?s:1;zX=z?v.offsetLeft:0;zY=z?v.offsetTop:0;b.transformOrigin='0 0';b.transform=z?`translate(${zX}px,${zY}px) scale(${1/s})`:''},o={passive:false};
+if(v){v.addEventListener('resize',f);v.addEventListener('scroll',f);addEventListener('pageshow',f);f()}
+for(const k of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,e=>e.preventDefault(),o);for(const k of['touchstart','touchmove'])document.addEventListener(k,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},o)}
+</script>
+
 <header><div id="res"><h1>baba's home</h1><button id="acc" hidden></button><span title="เหรียญ"><canvas id="ic0" width="12" height="12" style="width:20px"></canvas><b id="coin"></b></span><span title="ความสวยของบ้าน"><canvas id="ic1" width="12" height="12" style="width:20px"></canvas><b id="bty"></b></span></div><div id="tabs"></div></header>
 <main id="stage"><div id="wrap"><canvas id="cv" width="216" height="242"></canvas></div><div id="toast" role="status"></div></main>
 <section id="dock"></section><nav id="nav"><button data-m="home"><canvas width="12" height="12" data-n="h"></canvas>น้องหมา</button><button data-m="deco"><canvas width="12" height="12" data-n="sofa"></canvas>แต่งบ้าน</button><button data-m="earn"><canvas width="12" height="12" data-n="coin"></canvas>หาเงิน</button><button data-m="goal"><canvas width="12" height="12" data-n="star"></canvas>เป้าหมาย</button></nav>
@@ -813,7 +820,7 @@ cv.onpointerdown=e=>{if(old)return setOld(false);const[x,y]=pt(e);cv.setPointerC
  if(!l){if(x>TW)D0.tap=()=>{sel=null;tab='house';dock()};drag=D0;return}
  if(!sel)ctx(l.i);
  D0.tap=()=>tapRoom(l.i,x,y);if(sel&&l.i==G.cur&&hit(x,y)==sel){const[a,b]=cell(sel,x,y);drag={o:sel,sx:x,sy:y,ox:sel.x,oy:sel.y,dx:a-sel.x,dy:b-sel.y};return}drag=D0};
-cv.onpointermove=e=>{if(!drag)return;if(drag.pan){const dx=e.clientX-drag.x;drag.d+=Math.abs(dx)+Math.abs(e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;if(drag.d>8){drag.mv=1;cam=camLim(cam-dx/kS);const n=performance.now();vel=vel*.6+(-dx/kS)/Math.max(8,n-drag.t)*400;drag.t=n;focusMid()}return}
+cv.onpointermove=e=>{if(!drag)return;if(drag.pan){const dx=(e.clientX-drag.x)*zS;drag.d+=Math.abs(dx)+Math.abs(e.clientY-drag.y)*zS;drag.x=e.clientX;drag.y=e.clientY;if(drag.d>8){drag.mv=1;cam=camLim(cam-dx/kS);const n=performance.now();vel=vel*.6+(-dx/kS)/Math.max(8,n-drag.t)*400;drag.t=n;focusMid()}return}
  const[x,y]=pt(e);if(drag.put)return ghost(x,y,e);if(!drag.mv&&Math.hypot(x-drag.sx,y-drag.sy)<5)return;drag.mv=1;const[a,b]=cell(drag.o,x,y);clampP(drag.o,a-drag.dx,b-drag.dy)};
 cv.onpointerup=cv.onpointercancel=e=>{const q=drag;drag=null;if(!q||q.put)return;if(q.pan){if(!q.mv){vel=0;if(q.tap&&e.type=='pointerup')q.tap()}else if(performance.now()-q.t>80)vel=0;return}
  if(q.mv){if(!okAt(q.o)){q.o.x=q.ox;q.o.y=q.oy;toast('วางตรงนั้นไม่ได้')}else{bump('move');unstick()}save()}dock()};

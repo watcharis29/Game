@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>ขนมบอสตัน</title>
 <meta name="claude:search" content="A pixel-art match-three puzzle in Thai with 300 levels that slowly get harder. Swap neighbouring foods to line up three or more watermelons, cucumbers, carrots, salmon slices, blueberries, cheeses and purple sweet potatoes, while a Boston terrier runs through a little town above the board. Lines of four and five make special pieces, and some levels have boxes and cream to clear. After each level the dog goes home to sleep in a silly way. Also called a match-3, swap or candy matching game.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
 <style>
 :root{color-scheme:light;--ink:#33203a;--paper:#fff3dc;--teal:#1f6f78;--deep:#134c55;--pink:#e2186f;--sun:#ffd45e}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;touch-action:pan-x pan-y}[hidden]{display:none!important}
 body{margin:0;overflow:hidden;background:#8fd3f0;color:var(--ink);font:500 16px/1.45 'Chakra Petch',Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{image-rendering:pixelated;display:block}#c{position:fixed;left:0;top:0;outline:0}
 .box{background:var(--paper);border:3px solid var(--ink)}
@@ -27,6 +27,13 @@ h1{margin:0;font-size:34px;line-height:1.25}p{margin:0 0 12px}#big{display:flex;
 #toast{position:fixed;left:var(--bx,50%);top:var(--ty,40%);transform:translate(-50%,-50%);padding:4px 18px;width:max-content;max-width:calc(100% - 28px);background:var(--sun);font-weight:700;font-size:22px;pointer-events:none}
 @media(max-height:430px){#card{padding:8px 14px 10px}h1{font-size:26px}#card p{margin-bottom:6px}}
 </style></head><body>
+<script>
+// Phones can zoom the whole page and leave it stuck with the buttons off screen. Block that zoom, and if the page is zoomed anyway shrink the game by the same amount
+let zS=1,zX=0,zY=0;{const v=window.visualViewport,f=()=>{const s=v.scale,z=s>1.01||s<.99,b=document.body.style;zS=z?s:1;zX=z?v.offsetLeft:0;zY=z?v.offsetTop:0;b.transformOrigin='0 0';b.transform=z?`translate(${zX}px,${zY}px) scale(${1/s})`:''},o={passive:false};
+if(v){v.addEventListener('resize',f);v.addEventListener('scroll',f);addEventListener('pageshow',f);f()}
+for(const k of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,e=>e.preventDefault(),o);for(const k of['touchstart','touchmove'])document.addEventListener(k,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},o)}
+</script>
+
 <canvas id="c" tabindex="0" role="application" aria-label="กระดานขนม ใช้ลูกศรเลื่อน กด Space เลือก แล้วกดลูกศรเพื่อสลับ"></canvas>
 <div id="top"><div id="hud" class="box" hidden><span id="lv"></span></div><i></i><button id="re" aria-label="พักหรือเลือกด่าน" hidden></button><button id="mu" aria-label="เปิดปิดเสียง"></button><div style="flex-basis:100%"></div><div id="mv" class="box" hidden></div><div id="goal" class="box" aria-label="เป้าหมาย" hidden></div></div>
 <div id="toast" class="box" role="status" hidden></div>
@@ -204,7 +211,7 @@ const crate=h=>mk(18,18,(c,R)=>{R(K,0,0,18,18);R('#d99a5c',1,1,16,16);R('#b5713d
 const spr=q=>q.t<0?BOX[q.h]:q.s=='r'?SP.r:q.s?SP[q.s][q.t]:SN[q.t];
 // ---------- Screen ----------
 const N=7,M=8,C=20;let W,H,GY,DX,BX,BY,P=1,DP=1;
-function size(){DP=devicePixelRatio||1;const w=innerWidth*DP,h=innerHeight*DP,tall=w/h<1.1;P=Math.max(1,Math.floor(tall?Math.min(w/146,h/258):Math.min(h/172,w/290)));W=Math.ceil(w/P);H=Math.ceil(h/P);cv.width=W;cv.height=H;cv.style.width=W*P/DP+'px';cv.style.height=H*P/DP+'px';x.imageSmoothingEnabled=false;
+function size(){DP=devicePixelRatio||1;const w=(document.body.clientWidth||innerWidth)*DP,h=(document.body.clientHeight||innerHeight)*DP,tall=w/h<1.1;P=Math.max(1,Math.floor(tall?Math.min(w/146,h/258):Math.min(h/172,w/290)));W=Math.ceil(w/P);H=Math.ceil(h/P);cv.width=W;cv.height=H;cv.style.width=W*P/DP+'px';cv.style.height=H*P/DP+'px';x.imageSmoothingEnabled=false;
  if(tall){BX=(W-N*C)>>1;BY=Math.max(H-M*C-10-Math.round((H-262)*.35),96);GY=BY-24;DX=Math.round(W*.3)}else{BX=W-N*C-Math.max(8,Math.round((W-290)*.25));BY=(H-M*C)>>1;GY=H-30;DX=Math.round(BX*.4)}
  const S=document.documentElement.style,k=P/DP;S.setProperty('--tw',tall?'100vw':(BX-6)*k+'px');S.setProperty('--bx',(BX+N*C/2)*k+'px');S.setProperty('--cy',(BY+M*C/2)*k+'px');S.setProperty('--ty',(BY+M*C*.4)*k+'px')}
 addEventListener('resize',size);size();
@@ -362,10 +369,10 @@ let last=0;function frame(t){const d=Math.min(.034,(t-last)/1000||0);last=t;T+=d
  for(const o of fly)o.t+=d*1.9;fly=fly.filter(o=>o.t<1);
  if(mode=='play'&&!busy){idle+=d;if(idle>7&&!hint){const m=moves();hint=m.length?m[Math.random()*m.length|0]:null}}music();draw();requestAnimationFrame(frame)}
 // ---------- Input: drag a snack, tap two neighbours, or use the keyboard ----------
-const cell=e=>{const k=DP/P,c=Math.floor((e.clientX*k-BX)/C),r=Math.floor((e.clientY*k-BY)/C);return inb(c,r)?[c,r]:null};let drag=null;
+const cell=e=>{const k=DP/P,c=Math.floor(((e.clientX-zX)*zS*k-BX)/C),r=Math.floor(((e.clientY-zY)*zS*k-BY)/C);return inb(c,r)?[c,r]:null};let drag=null;
 const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])==1;
 cv.addEventListener('pointerdown',e=>{if(home&&!home.done&&home.t>.5){home.t=Math.max(home.t,20);return}if(mode!='play'||busy)return;cur=null;idle=0;hint=null;const p=cell(e);if(!p){sel=null;return}if(sel&&near(sel,p)){play(sel,p);return}sel=sel&&sel[0]==p[0]&&sel[1]==p[1]?null:p;drag={p,x:e.clientX,y:e.clientY};fx([76,0,.04])});
-addEventListener('pointermove',e=>{if(!drag||busy)return;const a=e.clientX-drag.x,b=e.clientY-drag.y,z=C*P/DP*.45;if(Math.max(Math.abs(a),Math.abs(b))<z)return;const p=drag.p,q=Math.abs(a)>Math.abs(b)?[p[0]+Math.sign(a),p[1]]:[p[0],p[1]+Math.sign(b)];drag=null;if(inb(...q))play(p,q)});
+addEventListener('pointermove',e=>{if(!drag||busy)return;const a=(e.clientX-drag.x)*zS,b=(e.clientY-drag.y)*zS,z=C*P/DP*.45;if(Math.max(Math.abs(a),Math.abs(b))<z)return;const p=drag.p,q=Math.abs(a)>Math.abs(b)?[p[0]+Math.sign(a),p[1]]:[p[0],p[1]+Math.sign(b)];drag=null;if(inb(...q))play(p,q)});
 for(const k of['pointerup','pointercancel'])addEventListener(k,()=>drag=null);
 const AR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 cv.addEventListener('keydown',e=>{if(mode!='play')return;const a=AR[e.key];if(a){e.preventDefault();if(busy)return;idle=0;hint=null;cur=cur||[3,4];const q=[cur[0]+a[0],cur[1]+a[1]];if(!inb(...q))return;if(sel){const s=sel;cur=q;play(s,q)}else cur=q}else if(e.code=='Space'||e.key=='Enter'){e.preventDefault();if(busy)return;cur=cur||[3,4];sel=sel?null:[...cur]}});
